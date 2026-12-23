@@ -1,0 +1,56 @@
+name: Sync ZapFast main
+
+on:
+  schedule:
+    - cron: "23 * * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: sync-zapfast-main
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    if: github.repository == 'fkryakbar/wamio' && github.ref == 'refs/heads/custom'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - name: Fast-forward only Wamio main from ZapFast
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GIT_TERMINAL_PROMPT: '0'
+        run: |
+          upstream=https://github.com/crmne/zapfast.git
+          fork=https://github.com/fkryakbar/wamio.git
+          ref=refs/heads/main
+
+          main_sha() { git ls-remote --exit-code --refs "$1" "$ref" | cut -f1; }
+          upstream_sha=$(main_sha "$upstream")
+          fork_sha=$(main_sha "$fork")
+          if [[ "$fork_sha" == "$upstream_sha" ]]; then
+            printf 'Wamio main already matches ZapFast at %s.\n' "$fork_sha"
+            exit 0
+          fi
+
+          repo=$(mktemp -d "$RUNNER_TEMP/wamio-sync.XXXXXX")
+          git init --quiet --bare "$repo"
+          git -C "$repo" fetch --no-tags "$upstream" "$ref"
+          target=$(git -C "$repo" rev-parse --verify FETCH_HEAD^{commit})
+
+          # A regular push rejects non-fast-forward updates, even if the fork moved since the check.
+          if ! git -C "$repo" -c credential.helper= -c 'credential.helper=!gh auth git-credential' \
+            push "$fork" "$target:$ref"; then
+            echo '::error::Wamio main was not fast-forwarded. Check the push error above; no force push will be attempted.'
+            exit 1
+          fi
+          actual=$(main_sha "$fork")
+          if [[ "$actual" != "$target" ]]; then
+            echo '::error::Wamio main did not match the fetched ZapFast commit after the push.'
+            exit 1
+          fi
+          printf 'Wamio main now matches the fetched ZapFast commit %s.\n' "$actual"

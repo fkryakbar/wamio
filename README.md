@@ -26,7 +26,11 @@ Wamio does not migrate or reuse data from ZapFast, FastsApp or FastWhatsApp. Lin
 
 ## Upstream updates
 
-`main` follows the upstream code without Wamio-specific commits. `custom` is the Wamio branch. Fast-forward `main` from `crmne/zapfast`, merge `main` into `custom`, run the checks and rebuild Wamio. The in-app ZapFast updater is disabled so it cannot replace a Wamio build.
+The **Sync ZapFast main** workflow lives on `custom`, the default branch. It checks `crmne/zapfast:main` at minute 23 of each hour and fast-forwards only `fkryakbar/wamio:main`. To check immediately, run it manually from the Actions tab with `custom` selected. It never force-pushes, merges into `custom`, or creates a release.
+
+If `main` has diverged, the workflow fails without overwriting it. If GitHub rejects the built-in token when a sync adds or changes upstream workflow files, an authorized maintainer can apply that fast-forward manually. Keep Wamio-specific commits on `custom`.
+
+To update Wamio itself, merge the synced `main` into `custom`, run the checks and rebuild. The in-app ZapFast updater remains disabled so it cannot replace a Wamio build.
 
 ## Credits and license
 
