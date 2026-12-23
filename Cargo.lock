@@ -9101,7 +9101,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "zapfast"
+name = "wamio"
 version = "0.22.1"
 dependencies = [
  "aes 0.9.3",

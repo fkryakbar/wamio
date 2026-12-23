@@ -1,17 +1,11 @@
-//! The update flags reach fastframe-update before anything else in `main`.
-//!
-//! The previous release's helper runs the installed executable as
-//! `zapfast --apply-update <job>` and relaunches the new one with
-//! `--update-receipt <job>` or `--update-error <message>`. Those must be
-//! handled before the command line is parsed, before the single-instance
-//! lock, and before any directory, log or setting is touched.
+//! Wamio must not accept ZapFast's update handoff or change user data when
+//! reporting its own version.
 
 use std::path::Path;
 use std::process::{Command, Output};
 
-/// Runs the built executable with every per-user location inside `home`.
-fn zapfast(home: &Path, arguments: &[&str]) -> Output {
-    let mut command = Command::new(env!("CARGO_BIN_EXE_zapfast"));
+fn wamio(home: &Path, arguments: &[&str]) -> Output {
+    let mut command = Command::new(env!("CARGO_BIN_EXE_wamio"));
     command.args(arguments).env_remove("RUST_LOG");
     for variable in [
         "HOME",
@@ -26,53 +20,27 @@ fn zapfast(home: &Path, arguments: &[&str]) -> Output {
     ] {
         command.env(variable, home);
     }
-    command.output().expect("the zapfast executable runs")
-}
-
-fn entries(directory: &Path) -> Vec<String> {
-    std::fs::read_dir(directory)
-        .unwrap()
-        .map(|entry| entry.unwrap().file_name().to_string_lossy().into_owned())
-        .collect()
+    command.output().expect("the Wamio executable runs")
 }
 
 #[test]
-fn apply_update_runs_the_helper_before_anything_else() {
+fn upstream_update_helper_flags_are_rejected_without_writing_data() {
     let home = tempfile::tempdir().unwrap();
-    let job = home.path().join("missing").join("handoff.json");
-    let output = zapfast(home.path(), &["--apply-update", job.to_str().unwrap()]);
-    let stderr = String::from_utf8_lossy(&output.stderr);
-    // The helper reports a job it cannot read and exits with 1; clap would
-    // have rejected the unknown flag with 2 and its usage text.
-    assert_eq!(output.status.code(), Some(1), "stderr: {stderr}");
-    assert!(!stderr.contains("Usage"), "stderr: {stderr}");
-    assert!(!stderr.is_empty());
-    // No directory, lock, log or setting was created on the way.
-    assert_eq!(entries(home.path()), Vec::<String>::new());
+    for flag in ["--apply-update", "--update-receipt", "--update-error"] {
+        let output = wamio(home.path(), &[flag, "unused"]);
+        assert_eq!(output.status.code(), Some(2), "{flag}: {output:?}");
+    }
+    assert_eq!(std::fs::read_dir(home.path()).unwrap().count(), 0);
 }
 
 #[test]
-fn update_receipt_and_error_are_taken_off_the_command_line() {
+fn version_names_wamio_without_writing_data() {
     let home = tempfile::tempdir().unwrap();
-    let job = home.path().join("handoff.json");
-    let output = zapfast(
-        home.path(),
-        &[
-            "--update-receipt",
-            job.to_str().unwrap(),
-            "--update-error",
-            "The update could not start. The previous version has been restored.",
-            "--version",
-        ],
-    );
-    let stdout = String::from_utf8_lossy(&output.stdout);
-    let stderr = String::from_utf8_lossy(&output.stderr);
-    // The helper of every earlier release checks this exact answer.
-    assert!(output.status.success(), "stderr: {stderr}");
+    let output = wamio(home.path(), &["--version"]);
+    assert!(output.status.success(), "{output:?}");
     assert_eq!(
-        stdout.trim(),
-        format!("zapfast {}", env!("CARGO_PKG_VERSION")),
-        "stderr: {stderr}"
+        String::from_utf8_lossy(&output.stdout).trim(),
+        format!("wamio {}", env!("CARGO_PKG_VERSION")),
     );
-    assert_eq!(entries(home.path()), Vec::<String>::new());
+    assert_eq!(std::fs::read_dir(home.path()).unwrap().count(), 0);
 }

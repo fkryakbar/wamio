@@ -1,12 +1,12 @@
 [package]
-name = "zapfast"
+name = "wamio"
 version = "0.22.1"
 edition = "2024"
 rust-version = "1.98"
 license = "MIT"
-description = "A native WhatsApp client built with Rust and egui"
-homepage = "https://zapfast.rocks"
-repository = "https://github.com/crmne/zapfast"
+description = "Wamio, a native WhatsApp desktop client forked from ZapFast"
+homepage = "https://github.com/fkryakbar/wamio"
+repository = "https://github.com/fkryakbar/wamio"
 keywords = ["whatsapp", "chat", "egui", "messaging"]
 categories = ["gui"]
 
@@ -15,7 +15,7 @@ name = "zapfast"
 path = "src/lib.rs"
 
 [[bin]]
-name = "zapfast"
+name = "wamio"
 path = "src/main.rs"
 
 [dependencies]

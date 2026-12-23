@@ -5,7 +5,22 @@
 //! English is both the source language and the fallback for any untranslated
 //! message. Only languages with a catalog are offered.
 
-pub use fastframe_i18n::{gettext, ngettext, pgettext};
+use std::borrow::Cow;
+
+pub use fastframe_i18n::{ngettext, pgettext};
+
+/// Use upstream translations without carrying a fork of every catalog.
+pub fn gettext<L: fastframe_i18n::Locale>(locale: L, source: &'static str) -> Cow<'static, str> {
+    let text = fastframe_i18n::gettext(locale, source);
+    if text.contains("ZapFast") || text.contains("zapfast ") {
+        Cow::Owned(
+            text.replace("ZapFast", crate::brand::NAME)
+                .replace("zapfast ", "wamio "),
+        )
+    } else {
+        text
+    }
+}
 use serde::{Deserialize, Serialize};
 
 include!(concat!(env!("OUT_DIR"), "/catalogs.rs"));

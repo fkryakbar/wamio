@@ -1,4 +1,4 @@
-//! ZapFast internals exposed for diagnostics and tests.
+//! Wamio internals exposed for diagnostics and tests.
 
 pub mod a11y;
 pub mod account;
@@ -16,6 +16,7 @@ pub mod backend;
 pub mod bidi;
 pub mod blocking;
 pub mod bounded_image;
+pub mod brand;
 pub mod call_audio;
 pub mod call_diag;
 pub mod call_tones;

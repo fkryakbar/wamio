@@ -1,0 +1,14 @@
+[Desktop Entry]
+Type=Application
+Name=Wamio
+Comment=Desktop client for WhatsApp
+Exec=wamio
+Icon=wamio
+Terminal=false
+Categories=Network;InstantMessaging;
+StartupWMClass=wamio
+Actions=Quit;
+
+[Desktop Action Quit]
+Name=Quit Wamio
+Exec=wamio quit
