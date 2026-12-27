@@ -22,7 +22,7 @@ jobs:
       - name: Fast-forward only Wamio main from ZapFast
         shell: bash
         env:
-          GH_TOKEN: ${{ github.token }}
+          GH_TOKEN: ${{ secrets.WAMIO_SYNC_TOKEN }}
           GIT_TERMINAL_PROMPT: '0'
         run: |
           upstream=https://github.com/crmne/zapfast.git
